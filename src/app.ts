@@ -45,7 +45,7 @@ app.use((req: Request, _res: Response, next: NextFunction) => {
 });
 
 // Serve tracker.js with CORS
-app.get('/tracker.js', (req: Request, res: Response) => {
+app.get('/tracker.js', (_req: Request, res: Response) => {
   res.header('Access-Control-Allow-Origin', '*');
   res.header('Access-Control-Allow-Methods', 'GET, OPTIONS');
   res.header('Access-Control-Allow-Headers', 'Content-Type');
@@ -53,7 +53,7 @@ app.get('/tracker.js', (req: Request, res: Response) => {
   res.sendFile(path.join(__dirname, '../public/tracker.js'));
 });
 
-app.options('/tracker.js', (req: Request, res: Response) => {
+app.options('/tracker.js', (_req: Request, res: Response) => {
   res.header('Access-Control-Allow-Origin', '*');
   res.header('Access-Control-Allow-Methods', 'GET, OPTIONS');
   res.header('Access-Control-Allow-Headers', 'Content-Type');

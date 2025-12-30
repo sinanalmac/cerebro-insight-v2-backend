@@ -23,7 +23,7 @@ router.post('/event', (req, res, next) => {
   if (req.method === 'OPTIONS') {
     return res.status(200).end();
   }
-  next();
+  return next();
 }, trackEvent);
 
 // Keep backward compatibility
@@ -34,7 +34,7 @@ router.post('/', (req, res, next) => {
   if (req.method === 'OPTIONS') {
     return res.status(200).end();
   }
-  next();
+  return next();
 }, trackEvent);
 
 /**
