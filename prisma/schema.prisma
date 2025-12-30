@@ -1,0 +1,217 @@
+// Prisma Schema for Cerebro Insight v2
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// Users table
+model User {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique @db.VarChar(255)
+  username  String   @unique @db.VarChar(100)
+  password  String   @db.VarChar(255)
+  phone     String?  @db.VarChar(20)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  sites     Site[]
+  feedbacks Feedback[]
+
+  @@map("users")
+}
+
+// Sites table
+model Site {
+  id         Int      @id @default(autoincrement())
+  userId     Int      @map("user_id")
+  domain     String   @db.VarChar(255)
+  apiKey     String   @unique @map("api_key") @db.VarChar(64)
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  events         Event[]
+  feedbacks      Feedback[]
+  pageStats      PageStats[]
+  referrerStats  ReferrerStats[]
+  dailyStats     DailyStats[]
+  popupSettings  PopupSettings?
+
+  @@index([userId, domain])
+  @@map("sites")
+}
+
+// Events table
+model Event {
+  id               Int       @id @default(autoincrement())
+  siteId           Int       @map("site_id")
+  visitorId        String    @map("visitor_id") @db.VarChar(36)
+  sessionId        String?   @map("session_id") @db.VarChar(36)
+  eventType        EventType @map("event_type")
+  pageUrl          String    @map("page_url") @db.Text
+  pageTitle        String?   @map("page_title") @db.VarChar(500)
+  referrerUrl      String?   @map("referrer_url") @db.Text
+  userAgent        String?   @map("user_agent") @db.Text
+  ipAddress        String?   @map("ip_address") @db.VarChar(45)
+  country          String?   @db.VarChar(2)
+  city             String?   @db.VarChar(100)
+  deviceType       DeviceType? @map("device_type")
+  browser          String?   @db.VarChar(100)
+  os               String?   @db.VarChar(100)
+  screenResolution String?   @map("screen_resolution") @db.VarChar(20)
+  viewportSize     String?   @map("viewport_size") @db.VarChar(20)
+  pageLoadTime     Int?      @map("page_load_time")
+  scrollDepth      Int?      @map("scroll_depth")
+  scrollPercentage Int?      @map("scroll_percentage")
+  customData       Json?     @map("custom_data")
+  elementSelector  String?   @map("element_selector") @db.VarChar(500)
+  elementText      String?   @map("element_text") @db.VarChar(500)
+  elementPosition  String?   @map("element_position") @db.VarChar(50)
+  clickX           Int?      @map("click_x")
+  clickY           Int?      @map("click_y")
+  formData         Json?     @map("form_data")
+  createdAt        DateTime  @default(now()) @map("created_at")
+
+  site Site @relation(fields: [siteId], references: [id], onDelete: Cascade)
+
+  @@index([siteId, createdAt])
+  @@index([visitorId])
+  @@index([sessionId])
+  @@index([eventType])
+  @@index([siteId, eventType, createdAt])
+  @@map("events")
+}
+
+// Feedback table
+model Feedback {
+  id        Int      @id @default(autoincrement())
+  siteId    Int      @map("site_id")
+  userId    Int?     @map("user_id")
+  visitorId String?  @map("visitor_id") @db.VarChar(36)
+  rating    Int?     @db.TinyInt
+  message   String   @db.Text
+  pageUrl   String?  @map("page_url") @db.Text
+  userAgent String?  @map("user_agent") @db.Text
+  ipAddress String?  @map("ip_address") @db.VarChar(45)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  site Site  @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([siteId, createdAt])
+  @@map("feedbacks")
+}
+
+// Page Stats table (aggregated data for performance)
+model PageStats {
+  id              Int      @id @default(autoincrement())
+  siteId          Int      @map("site_id")
+  pageUrl         String   @map("page_url") @db.Text
+  pageTitle       String?  @map("page_title") @db.VarChar(500)
+  totalViews      Int      @default(0) @map("total_views")
+  uniqueVisitors  Int      @default(0) @map("unique_visitors")
+  avgTimeOnPage   Decimal  @default(0) @map("avg_time_on_page") @db.Decimal(10, 2)
+  bounceRate      Decimal  @default(0) @map("bounce_rate") @db.Decimal(5, 2)
+  lastUpdated     DateTime @default(now()) @updatedAt @map("last_updated")
+
+  site Site @relation(fields: [siteId], references: [id], onDelete: Cascade)
+
+  @@unique([siteId, pageUrl(length: 500)])
+  @@map("page_stats")
+}
+
+// Referrer Stats table
+model ReferrerStats {
+  id              Int      @id @default(autoincrement())
+  siteId          Int      @map("site_id")
+  referrerDomain  String?  @map("referrer_domain") @db.VarChar(255)
+  referrerUrl     String?  @map("referrer_url") @db.Text
+  totalClicks     Int      @default(0) @map("total_clicks")
+  uniqueVisitors  Int      @default(0) @map("unique_visitors")
+  lastUpdated     DateTime @default(now()) @updatedAt @map("last_updated")
+
+  site Site @relation(fields: [siteId], references: [id], onDelete: Cascade)
+
+  @@unique([siteId, referrerDomain])
+  @@map("referrer_stats")
+}
+
+// Daily Stats table
+model DailyStats {
+  id                 Int      @id @default(autoincrement())
+  siteId             Int      @map("site_id")
+  statDate           DateTime @map("stat_date") @db.Date
+  totalVisitors      Int      @default(0) @map("total_visitors")
+  totalPageviews     Int      @default(0) @map("total_pageviews")
+  totalClicks        Int      @default(0) @map("total_clicks")
+  uniqueVisitors     Int      @default(0) @map("unique_visitors")
+  avgSessionDuration Decimal  @default(0) @map("avg_session_duration") @db.Decimal(10, 2)
+  bounceRate         Decimal  @default(0) @map("bounce_rate") @db.Decimal(5, 2)
+  createdAt          DateTime @default(now()) @map("created_at")
+
+  site Site @relation(fields: [siteId], references: [id], onDelete: Cascade)
+
+  @@unique([siteId, statDate])
+  @@map("daily_stats")
+}
+
+// Popup Settings table
+model PopupSettings {
+  id                   Int      @id @default(autoincrement())
+  siteId               Int      @unique @map("site_id")
+  enabled              Boolean  @default(true)
+  showDelay            Int      @default(3000) @map("show_delay")
+  title                String   @default("👋 Merhaba!") @db.VarChar(500)
+  description          String   @default("Sitenizi daha iyi anlayabilmemiz için bilgilerinizi paylaşmak ister misiniz?") @db.VarChar(1000)
+  primaryButtonText    String   @default("✅ Paylaş") @map("primary_button_text") @db.VarChar(100)
+  primaryButtonColor   String   @default("#007cba") @map("primary_button_color") @db.VarChar(20)
+  secondaryButtonText  String   @default("🚫 Bilgilerimi Gönderme") @map("secondary_button_text") @db.VarChar(100)
+  secondaryButtonColor String   @default("#666666") @map("secondary_button_color") @db.VarChar(20)
+  maxWidth             String   @default("400px") @map("max_width") @db.VarChar(20)
+  borderRadius         String   @default("10px") @map("border_radius") @db.VarChar(20)
+  backgroundColor      String   @default("#ffffff") @map("background_color") @db.VarChar(20)
+  overlayColor         String   @default("rgba(0,0,0,0.7)") @map("overlay_color") @db.VarChar(30)
+  fields               Json     @default("[\"first_name\",\"last_name\",\"email\",\"phone\"]")
+  kvkkEnabled          Boolean  @default(false) @map("kvkk_enabled")
+  kvkkText             String   @default("Kişisel verilerimin işlenmesine ve <a href=\"/kvkk\" target=\"_blank\">KVKK Aydınlatma Metni</a>'ni okuduğumu onaylıyorum.") @map("kvkk_text") @db.VarChar(1000)
+  captchaEnabled       Boolean  @default(false) @map("captcha_enabled")
+  captchaSiteKey       String   @default("") @map("captcha_site_key") @db.VarChar(100)
+  createdAt            DateTime @default(now()) @map("created_at")
+  updatedAt            DateTime @updatedAt @map("updated_at")
+
+  site Site @relation(fields: [siteId], references: [id], onDelete: Cascade)
+
+  @@map("popup_settings")
+}
+
+// Enums
+enum EventType {
+  pageview
+  click
+  scroll
+  download
+  form_submit
+  purchase
+  add_to_cart
+  view_product
+  search
+  hover
+  exit_intent
+  form_fill
+  profile_update
+  profile_form_submitted
+  profile_form_skipped
+  custom_event
+  page_leave
+}
+
+enum DeviceType {
+  desktop
+  mobile
+  tablet
+}

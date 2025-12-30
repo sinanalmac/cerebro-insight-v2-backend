@@ -1,0 +1,25 @@
+-- Manual migration for popup_settings table
+CREATE TABLE IF NOT EXISTS popup_settings (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  site_id INT NOT NULL UNIQUE,
+  enabled BOOLEAN DEFAULT TRUE,
+  show_delay INT DEFAULT 3000,
+  title VARCHAR(500) DEFAULT '👋 Merhaba!',
+  description VARCHAR(1000) DEFAULT 'Sitenizi daha iyi anlayabilmemiz için bilgilerinizi paylaşmak ister misiniz?',
+  primary_button_text VARCHAR(100) DEFAULT '✅ Paylaş',
+  primary_button_color VARCHAR(20) DEFAULT '#007cba',
+  secondary_button_text VARCHAR(100) DEFAULT '🚫 Bilgilerimi Gönderme',
+  secondary_button_color VARCHAR(20) DEFAULT '#666666',
+  max_width VARCHAR(20) DEFAULT '400px',
+  border_radius VARCHAR(20) DEFAULT '10px',
+  background_color VARCHAR(20) DEFAULT '#ffffff',
+  overlay_color VARCHAR(30) DEFAULT 'rgba(0,0,0,0.7)',
+  fields JSON DEFAULT ('["first_name","last_name","email","phone"]'),
+  kvkk_enabled BOOLEAN DEFAULT FALSE,
+  kvkk_text VARCHAR(1000) DEFAULT 'Kişisel verilerimin işlenmesine ve <a href="/kvkk" target="_blank">KVKK Aydınlatma Metni</a> ni okuduğumu onaylıyorum.',
+  captcha_enabled BOOLEAN DEFAULT FALSE,
+  captcha_site_key VARCHAR(100) DEFAULT '',
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  FOREIGN KEY (site_id) REFERENCES sites(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
